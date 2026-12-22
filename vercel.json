@@ -1,0 +1,26 @@
+{
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/photos",
+      "destination": "https://drive.google.com/drive/folders/1oa-hWJ9bIdCeYjAmpLzC2H7Wt7pSogN1?usp=sharing",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800, immutable" }
+      ]
+    }
+  ]
+}
