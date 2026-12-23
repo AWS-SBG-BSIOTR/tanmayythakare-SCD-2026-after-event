@@ -3,7 +3,7 @@
   "redirects": [
     {
       "source": "/photos",
-      "destination": "https://drive.google.com/drive/folders/1oa-hWJ9bIdCeYjAmpLzC2H7Wt7pSogN1?usp=sharing",
+      "destination": "/",
       "permanent": false
     }
   ],

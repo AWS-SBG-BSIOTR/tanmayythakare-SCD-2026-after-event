@@ -9,13 +9,14 @@
 
   <!-- OpenGraph / Social Preview -->
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://scd-pune-2026-after-event.vercel.app/" />
   <meta property="og:title" content="AWS SCD 2026 Pune — Thank You" />
   <meta property="og:description" content="Event photos (coming soon), official website, and AWS Student Builder Group at JSPM BSIOTR links." />
-  <meta property="og:image" content="assets/og-image.png" />
+  <meta property="og:image" content="https://scd-pune-2026-after-event.vercel.app/assets/og-image.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="AWS SCD 2026 Pune — Thank You" />
   <meta name="twitter:description" content="Thank you for building with us at AWS Student Community Day 2026 Pune." />
-  <meta name="twitter:image" content="assets/og-image.png" />
+  <meta name="twitter:image" content="https://scd-pune-2026-after-event.vercel.app/assets/og-image.png" />
 
   <link rel="icon" type="image/svg+xml" href="assets/aws-sbg-logo.svg" />
   <script>
@@ -61,7 +62,7 @@
           <p class="eyebrow mono">27 December 2026 · Pune</p>
           <h1 class="headline">Thank you for building with us.</h1>
           <p class="lead">
-            AWS Student Community Day 2026 at Seasons 24 Banquets, Wagholi. Save this page from your notebook or thank-you card for event photos, the official site, and chapter links.
+            Thank you for being part of SCD 2026 at Seasons 24 Banquets, Wagholi. We're grateful for the conversations, energy, and time you shared with us — find photos and our links below.
           </p>
 
           <dl class="meta mono">
@@ -75,17 +76,15 @@
             </div>
           </dl>
 
-          <!-- After 27 Dec 2026: change "Event Photos · Coming soon" to "Open Event Photos" -->
+          <!-- After 27 Dec 2026: change back to <a> with https://drive.google.com/drive/folders/1oa-hWJ9bIdCeYjAmpLzC2H7Wt7pSogN1?usp=sharing and label "Open Event Photos" -->
           <div class="cta-group">
-            <a
-              href="https://drive.google.com/drive/folders/1oa-hWJ9bIdCeYjAmpLzC2H7Wt7pSogN1?usp=sharing"
-              class="btn btn-primary"
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              class="btn btn-primary btn-inert"
+              aria-disabled="true"
             >
               <span>Event Photos · Coming soon</span>
-              <span class="btn-arrow" aria-hidden="true">&#8599;</span>
-            </a>
+            </button>
             <a
               href="https://awsscdpune2026.in"
               class="btn btn-secondary"
@@ -106,24 +105,21 @@
             <h2 id="heading-resources" class="section-heading mono">01 / Resources</h2>
             <ul class="link-list">
               <li>
-                <!-- After 27 Dec 2026: update subtitle and status from "Coming soon" to "Open" -->
-                <a
-                  href="https://drive.google.com/drive/folders/1oa-hWJ9bIdCeYjAmpLzC2H7Wt7pSogN1?usp=sharing"
-                  class="link-row link-row-lg"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <!-- After 27 Dec 2026: restore <a> to https://drive.google.com/drive/folders/1oa-hWJ9bIdCeYjAmpLzC2H7Wt7pSogN1?usp=sharing and change status to "Open" -->
+                <div class="link-row link-row-lg is-inert" aria-disabled="true">
                   <span class="row-start">
                     <span class="row-text">
                       <span class="row-title row-title-lg">Event Photos</span>
-                      <span class="row-sub mono">Google Drive folder · uploading after 27 Dec</span>
+                      <span class="row-sub mono">
+                        <span class="label-desktop">Google Drive folder · uploading after 27 Dec</span>
+                        <span class="label-mobile">Google Drive · after 27 Dec</span>
+                      </span>
                     </span>
                   </span>
                   <span class="row-end row-end-accent mono">
                     <span>Coming soon</span>
-                    <span class="arrow-glide" aria-hidden="true">&#8599;</span>
                   </span>
-                </a>
+                </div>
               </li>
               <li>
                 <a
@@ -135,7 +131,10 @@
                   <span class="row-start">
                     <span class="row-text">
                       <span class="row-title row-title-lg">Official Website</span>
-                      <span class="row-sub mono">awsscdpune2026.in · schedule &amp; speakers</span>
+                      <span class="row-sub mono">
+                        <span class="label-desktop">awsscdpune2026.in · schedule &amp; speakers</span>
+                        <span class="label-mobile">awsscdpune2026.in</span>
+                      </span>
                     </span>
                   </span>
                   <span class="row-end mono">
@@ -150,7 +149,7 @@
           <!-- 02 / Social & Updates -->
           <section class="section" aria-labelledby="heading-socials">
             <h2 id="heading-socials" class="section-heading mono">02 / Social &amp; Updates</h2>
-            <ul class="link-list">
+            <ul class="link-list link-list-last">
               <li>
                 <a
                   href="https://www.instagram.com/awssbg.bsiotr?igsh=N29vNDBjc29kajlx"
@@ -258,7 +257,10 @@
                   </span>
                   <span class="row-end mono" id="email-status">
                     <span>awssbgbsiotr@gmail.com</span>
-                    <span class="arrow-glide" aria-hidden="true">&#8599;</span>
+                    <svg class="copy-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                      <rect x="9" y="9" width="12" height="12"/>
+                      <path d="M5 15H3V3h12v2"/>
+                    </svg>
                   </span>
                 </button>
               </li>
@@ -267,6 +269,9 @@
 
         </div>
       </main>
+
+      <!-- Thank-you card geometric tiles sliding along the footer rule -->
+      <div class="tile-track" id="tile-track" aria-hidden="true"></div>
 
       <!-- Footer -->
       <footer class="site-footer mono">
