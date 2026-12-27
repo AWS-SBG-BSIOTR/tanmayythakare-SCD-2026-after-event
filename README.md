@@ -4,7 +4,7 @@ Minimal after-event landing page for the QR printed on **AWS Student Community D
 
 ## What it includes
 
-- Event Photos (Google Drive — currently marked **Coming soon**; update after 27 Dec 2026)
+- Event Photos (Google Drive)
 - Official Website (`https://awsscdpune2026.in`)
 - Social links (Instagram, LinkedIn, WhatsApp Channel, Meetup, YouTube, Gmail click-to-copy)
 - Light / Dark theme toggle persisted in `localStorage`
@@ -13,11 +13,9 @@ Minimal after-event landing page for the QR printed on **AWS Student Community D
 
 Pure static HTML, CSS, and vanilla JavaScript — zero build step, zero runtime dependencies.
 
-## Flipping Event Photos live after 27 Dec 2026
+## Event Photos Drive Folder
 
-1. Upload event photos to the Google Drive folder and confirm sharing is set to **Anyone with the link → Viewer**.
-2. In `index.html`, replace `"Coming soon"` with `"Open Event Photos"` / `"Open"` (two comments mark the exact lines).
-3. Commit and push to `main` — Vercel redeploys automatically.
+Make sure the Google Drive folder sharing is set to **Anyone with the link → Viewer** so attendees can open photos directly from the page or `/photos`.
 
 ## Deploying on Vercel
 
