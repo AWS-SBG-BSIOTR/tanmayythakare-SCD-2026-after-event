@@ -286,6 +286,7 @@
           var a = tiles[i];
           var b = tiles[j];
           if (!a.airborne || !b.airborne) continue;
+          if (mode === 'intro' && (!a.introActive || !b.introActive)) continue;
           var dx = b.x - a.x;
           var dy = b.y - a.y;
           var minSep = tileSize + cornerPad * 0.5;
@@ -626,14 +627,18 @@
         t.el.style.zIndex = String(t.airborne || t.y < -1 ? zBase + Math.round(-t.y) : 1);
         t.svgEl.style.transform = 'rotate(' + t.rot.toFixed(2) + 'deg)';
 
-        /* Contact shadow on footer rule beneath airborne tiles */
+        /* Contact shadow stays hidden while tumbling high above, fades in near footer rule */
         var lift = Math.max(0, -t.y);
         var showShadow = mode === 'free'
           ? lift > 0.5
           : (mode === 'intro'
-            ? (t.alpha > 0.05 && lift > 0.5)
+            ? (t.alpha > 0.05 && lift > 0.5 && lift < 160)
             : (t.isRainbow && (mode === 'crown' || mode === 'gather') && lift > 0.5));
-        var shadowAlpha = showShadow ? Math.max(0.05, (0.24 - lift * 0.0032) * t.alpha) : 0;
+        var shadowAlpha = showShadow
+          ? (mode === 'intro'
+            ? Math.max(0, (0.24 - lift * 0.0015) * t.alpha)
+            : Math.max(0.05, (0.24 - lift * 0.0032) * t.alpha))
+          : 0;
         var shadowScale = Math.max(0.42, 1 - lift * 0.008);
         t.shadowEl.style.opacity = shadowAlpha.toFixed(3);
         t.shadowEl.style.transform =
@@ -644,7 +649,94 @@
     var startVelocities = isDesktop ? [82, -68, 94, -76, 66, -88] : [54, -44, 62, -50, 42, -58];
     var maxInit = Math.max(tileSize * tileDefs.length, trackWidth - tileSize);
     var spacing = maxInit / tileDefs.length;
-    var dropHeight = isDesktop ? 56 : 44;
+    var dropHeight = 960;
+    var introHoldAfterSettle = 0.5;
+    var introSettleTimer = 0;
+    var introHeightsReady = false;
+    var introLedges = [];
+
+    function triggerElementBump(el) {
+      if (!el || el.classList.contains('tile-bump')) return;
+      el.classList.add('tile-bump');
+      setTimeout(function () {
+        el.classList.remove('tile-bump');
+      }, 210);
+    }
+
+    function prepareTopDrop() {
+      if (introHeightsReady) return;
+      introHeightsReady = true;
+      var trackRect = track.getBoundingClientRect();
+      var groundY = trackRect.bottom;
+      var originX = trackRect.left;
+      var maxPos = Math.max(0, trackWidth - tileSize);
+      dropHeight = clamp(Math.round(groundY + tileSize + 40), window.innerHeight + tileSize + 24, 1360);
+
+      /* Collect real UI element tops in track-local coordinates (y = 0 at footer rule) */
+      var selectors = [
+        '.headline',
+        '.meta',
+        '.btn-primary',
+        '.btn-secondary',
+        '#heading-resources',
+        '#heading-socials',
+        '.link-row'
+      ];
+      introLedges = [];
+      for (var s = 0; s < selectors.length; s++) {
+        var found = document.querySelectorAll(selectors[s]);
+        for (var f = 0; f < found.length; f++) {
+          var el = found[f];
+          var r = el.getBoundingClientRect();
+          if (r.width < 32 || r.height < 8) continue;
+          var topLocal = r.top - groundY;
+          if (topLocal < -dropHeight + tileSize || topLocal > -tileSize * 1.8) continue;
+          introLedges.push({
+            el: el,
+            left: r.left - originX,
+            right: r.right - originX,
+            top: topLocal,
+            isButton: el.classList.contains('btn') || el.classList.contains('link-row')
+          });
+        }
+      }
+
+      /* Aim spawn X directly over hero headline/buttons & index rows while keeping tiles spaced apart */
+      var aimSelectors = ['.headline', '.btn-primary', '.btn-secondary', '.link-row-lg', '#heading-socials', '#email-copy-btn'];
+      var aimFracs = [0.22, 0.5, 0.5, 0.5, 0.8, 0.5];
+      for (var k = 0; k < tiles.length; k++) {
+        var t = tiles[k];
+        t.y = -dropHeight;
+        t.ledgeHits = 0;
+        t.hitLedges = {};
+        t.stumblingOff = false;
+        var aimEl = document.querySelector(aimSelectors[k % aimSelectors.length]);
+        if (aimEl) {
+          var ar = aimEl.getBoundingClientRect();
+          if (ar.width >= 32) {
+            var targetX = (ar.left - originX) + ar.width * aimFracs[k % aimFracs.length] - tileSize * 0.5;
+            t.x = clamp(targetX + (Math.random() - 0.5) * 14, 0, maxPos);
+          }
+        }
+      }
+      /* Ensure initial spawn lanes never start directly on top of each other */
+      var spawnOrder = tiles.slice().sort(function (a, b) { return a.x - b.x; });
+      var minStartGap = tileSize + 8;
+      if (spawnOrder[0].x < 0) spawnOrder[0].x = 0;
+      for (var so = 1; so < spawnOrder.length; so++) {
+        if (spawnOrder[so].x < spawnOrder[so - 1].x + minStartGap) {
+          spawnOrder[so].x = spawnOrder[so - 1].x + minStartGap;
+        }
+      }
+      var lastSo = spawnOrder.length - 1;
+      if (spawnOrder[lastSo].x > maxPos) spawnOrder[lastSo].x = maxPos;
+      for (var sb = lastSo - 1; sb >= 0; sb--) {
+        if (spawnOrder[sb].x > spawnOrder[sb + 1].x - minStartGap) {
+          spawnOrder[sb].x = spawnOrder[sb + 1].x - minStartGap;
+        }
+      }
+      if (spawnOrder[0].x < 0) spawnOrder[0].x = 0;
+    }
 
     /* Shuffle drop order so each reload lands in a playful staggered rhythm */
     var dropOrder = [0, 1, 2, 3, 4, 5];
@@ -681,15 +773,19 @@
         y: -dropHeight,
         vx: startVelocities[i % startVelocities.length],
         vy: 0,
-        g: DEFAULT_G * 1.15,
+        g: DEFAULT_G * 1.32,
         airborne: true,
         alpha: 0,
-        rot: def.rotateOnAction ? (i % 2 === 0 ? -32 : 32) : 0,
-        introRotStart: def.rotateOnAction ? (i % 2 === 0 ? -32 : 32) : 0,
-        introDelay: 0.06 + orderPos * 0.095,
+        rot: (i % 2 === 0 ? -1 : 1) * (24 + (i % 3) * 14),
+        introSpinVel: (i % 2 === 0 ? 1 : -1) * (260 + (i % 3) * 75),
+        introStumbleVx: (i % 2 === 0 ? 1 : -1) * (isDesktop ? 40 + (i % 3) * 14 : 26 + (i % 3) * 10),
+        introDelay: 0.06 + orderPos * 0.16,
         introActive: false,
         introSettled: false,
         introBouncesLeft: 2,
+        ledgeHits: 0,
+        hitLedges: {},
+        stumblingOff: false,
         spinStart: 0,
         spinTarget: 0,
         airTime: 0,
@@ -735,6 +831,7 @@
 
     function updateIntro(dt) {
       if (!introStarted) return;
+      prepareTopDrop();
       introTimer += dt;
       var allSettled = true;
       var maxPos = Math.max(0, trackWidth - tileSize);
@@ -747,70 +844,143 @@
         if (introTimer < t.introDelay) continue;
         if (!t.introActive) {
           t.introActive = true;
-          t.vy = 0;
-          t.g = DEFAULT_G * 1.15;
+          t.alpha = 1;
+          t.vy = isDesktop ? 140 : 110;
+          t.g = DEFAULT_G * 1.32;
         }
 
-        t.alpha = Math.min(1, t.alpha + dt * 8.5);
+        var prevY = t.y;
         t.vy += t.g * dt;
         t.y += t.vy * dt;
 
-        /* Smoothly straighten from initial tilt to crisp 0deg well before touching the line */
-        if (t.introBouncesLeft === 2 && t.rotateOnAction) {
-          var heightP = clamp(-t.y / dropHeight, 0, 1);
-          var straightP = clamp((heightP - 0.14) / 0.86, 0, 1);
-          t.rot = t.introRotStart * straightP;
+        /* Playful tumble across the full-page drop, then straighten upright before resting */
+        if (t.introBouncesLeft === 2) {
+          t.rot += t.introSpinVel * dt;
+          var driftScale = t.stumblingOff ? 1.0 : 0.18;
+          t.x = clamp(t.x + t.introStumbleVx * driftScale * dt, 0, maxPos);
+
+          /* Swept collision against real UI element ledges (headline, meta, buttons, links, headers) */
+          if (t.vy > 0 && t.ledgeHits < 3 && introTimer < 5.4) {
+            var cx = t.x + tileSize * 0.5;
+            for (var lIdx = 0; lIdx < introLedges.length; lIdx++) {
+              if (t.hitLedges[lIdx]) continue;
+              var L = introLedges[lIdx];
+              if (cx >= L.left - 4 && cx <= L.right + 4 && prevY <= L.top + 3 && t.y >= L.top) {
+                t.y = L.top;
+                t.hitLedges[lIdx] = true;
+                t.ledgeHits++;
+                t.stumblingOff = true;
+                var midX = (L.left + L.right) * 0.5;
+                var dir = cx < midX ? -1 : 1;
+                if (t.x < 16) dir = 1;
+                else if (t.x > maxPos - 16) dir = -1;
+                t.vy = -Math.min(isDesktop ? 255 : 210, Math.max(150, Math.abs(t.vy) * 0.42));
+                t.introStumbleVx = dir * (isDesktop ? (L.isButton ? 102 : 76) : 64);
+                t.introSpinVel = dir * (290 + (i % 3) * 65);
+                triggerSquash(t, 1.18, 0.78, 'center bottom', 0.13);
+                triggerElementBump(L.el);
+                break;
+              }
+            }
+          }
+        } else {
+          t.rot += (0 - t.rot) * Math.min(1, dt * 11);
+          t.x = clamp(t.x + t.introStumbleVx * dt, 0, maxPos);
+          t.introStumbleVx *= Math.pow(0.18, dt);
         }
 
         if (t.y >= 0) {
           t.y = 0;
           t.alpha = 1;
-          t.rot = 0;
           var anchor = t.x < 4 ? 'left bottom' : (t.x > maxPos - 4 ? 'right bottom' : 'center bottom');
 
           if (t.introBouncesLeft === 2) {
             t.introBouncesLeft = 1;
-            t.vy = -Math.abs(t.vy) * 0.38;
-            triggerSquash(t, 1.09, 0.89, anchor, 0.13);
+            t.vy = -Math.min(isDesktop ? 420 : 340, Math.abs(t.vy) * 0.36);
+            t.rot = t.introSpinVel > 0 ? 22 : -22;
+            triggerSquash(t, 1.18, 0.80, anchor, 0.14);
           } else if (t.introBouncesLeft === 1 && Math.abs(t.vy) > 65) {
             t.introBouncesLeft = 0;
-            t.vy = -Math.abs(t.vy) * 0.32;
-            triggerSquash(t, 1.05, 0.94, anchor, 0.11);
+            t.vy = -Math.min(isDesktop ? 210 : 165, Math.abs(t.vy) * 0.42);
+            t.introStumbleVx *= 0.45;
+            t.rot = t.rot * 0.35;
+            triggerSquash(t, 1.09, 0.90, anchor, 0.12);
           } else {
             t.vy = 0;
             t.g = DEFAULT_G;
+            t.rot = 0;
             t.airborne = false;
             t.introSettled = true;
-            triggerSquash(t, 1.03, 0.97, anchor, 0.09);
+            triggerSquash(t, 1.04, 0.96, anchor, 0.09);
           }
         }
       }
 
+      /* Prevent falling/bouncing tiles from landing on or overlapping settled tiles */
+      var minTileGap = trackWidth > (tileSize + 6) * tiles.length ? tileSize + 4 : tileSize;
+      for (var p = 0; p < tiles.length; p++) {
+        var falling = tiles[p];
+        if (!falling.introActive || falling.introSettled) continue;
+        if (falling.y < -tileSize * 2.5) continue;
+        for (var q = 0; q < tiles.length; q++) {
+          if (p === q) continue;
+          var other = tiles[q];
+          if (!other.introSettled) continue;
+          if (Math.abs(falling.y - other.y) < tileSize && Math.abs(falling.x - other.x) < minTileGap) {
+            var pushDir = falling.x >= other.x ? 1 : -1;
+            if (other.x < 8) pushDir = 1;
+            else if (other.x > maxPos - 8) pushDir = -1;
+            var newX = other.x + pushDir * minTileGap;
+            if (newX < 0 || newX > maxPos) {
+              pushDir = -pushDir;
+              newX = other.x + pushDir * minTileGap;
+            }
+            falling.x = clamp(newX, 0, maxPos);
+            falling.introStumbleVx = pushDir * (isDesktop ? 86 : 58);
+          }
+        }
+      }
+
+      /* Keep active airborne and grounded tiles separated every single frame during intro */
+      separateAirborne(maxPos);
+      separateGrounded(maxPos);
+
       if (allSettled) {
-        separateGrounded(maxPos);
-        mode = 'free';
-        modeTimer = 0;
-        nextStackIn = 6.5;
+        /* Guarantee clean visible breathing gap between settled tiles before resuming free play */
+        var settledOrder = tiles.slice().sort(function (a, b) { return a.x - b.x; });
+        var settleGap = trackWidth > (tileSize + 8) * tiles.length ? tileSize + 6 : tileSize;
+        if (settledOrder[0].x < 0) settledOrder[0].x = 0;
+        for (var sg = 1; sg < settledOrder.length; sg++) {
+          if (settledOrder[sg].x < settledOrder[sg - 1].x + settleGap) {
+            settledOrder[sg].x = settledOrder[sg - 1].x + settleGap;
+          }
+        }
+        var lastSg = settledOrder.length - 1;
+        if (settledOrder[lastSg].x > maxPos) settledOrder[lastSg].x = maxPos;
+        for (var sr = lastSg - 1; sr >= 0; sr--) {
+          if (settledOrder[sr].x > settledOrder[sr + 1].x - settleGap) {
+            settledOrder[sr].x = settledOrder[sr + 1].x - settleGap;
+          }
+        }
+        if (settledOrder[0].x < 0) settledOrder[0].x = 0;
+
+        introSettleTimer += dt;
+        if (introSettleTimer >= introHoldAfterSettle) {
+          mode = 'free';
+          modeTimer = 0;
+          nextStackIn = 6.5;
+        }
       }
     }
 
     render();
 
-    /* Start intro drop right when footer enters viewport (immediate on desktop, scroll-triggered on mobile) */
-    if (typeof IntersectionObserver !== 'undefined') {
-      var io = new IntersectionObserver(function (entries) {
-        for (var eIdx = 0; eIdx < entries.length; eIdx++) {
-          if (entries[eIdx].isIntersecting) {
-            introStarted = true;
-            io.disconnect();
-            break;
-          }
-        }
-      }, { threshold: 0.15 });
-      io.observe(track);
-    } else {
-      introStarted = true;
-    }
+    /* Start the top-of-page stumbling drop on every load right after layout settles */
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        introStarted = true;
+      });
+    });
 
     if (typeof ResizeObserver !== 'undefined') {
       new ResizeObserver(function () {
